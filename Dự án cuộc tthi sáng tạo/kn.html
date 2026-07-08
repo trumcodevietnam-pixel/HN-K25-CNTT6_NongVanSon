@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UniMind - Cross-Platform Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        primary: '#0ea5e9', // Sky 500
+                        primaryDark: '#0284c7', // Sky 600
+                        secondary: '#0f172a', // Slate 900
+                        bgLight: '#f1f5f9', // Slate 100
+                        surface: '#ffffff',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        body {
+            background-color: theme('colors.bgLight');
+            margin: 0;
+            overflow: hidden; /* Prevent body scroll, handle scroll in main content */
+        }
+
+        /* View Management */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .view-section.active { display: block; }
+        .view-section.flex-active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Nav Item active states */
+        .nav-item.active {
+            background-color: #e0f2fe;
+            color: theme('colors.primaryDark');
+            border-right: 4px solid theme('colors.primary');
+        }
+        .auth-tab.active {
+            background-color: white;
+            color: theme('colors.primaryDark');
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        .nav-item-mobile.active {
+            color: theme('colors.primary');
+        }
+        .nav-item-mobile.active i {
+            transform: translateY(-2px);
+        }
+
+        /* Animations */
+        .typing-indicator span {
+            display: inline-block; width: 6px; height: 6px; background-color: #94a3b8; border-radius: 50%; margin: 0 2px; animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        .pulse-pin {
+            position: absolute; width: 24px; height: 24px; background-color: theme('colors.primary'); border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer; box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); animation: pulse-ring 2s infinite cubic-bezier(0.66, 0, 0, 1); border: 3px solid white;
+        }
+        @keyframes pulse-ring { to { box-shadow: 0 0 0 30px rgba(14, 165, 233, 0); } }
+
+        /* Chart SVG */
+        .circular-chart { display: block; margin: 0 auto; max-width: 100%; max-height: 250px; }
+        .circle-bg { fill: none; stroke: #e2e8f0; stroke-width: 3.8; }
+        .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; animation: progress 1s ease-out forwards; }
+        @keyframes progress { 0% { stroke-dasharray: 0 100; } }
+        .percentage { fill: theme('colors.secondary'); font-family: sans-serif; font-size: 0.5em; text-anchor: middle; font-weight: bold;}
+
+        body { overflow-x: hidden; }
+        body.dark { background-color: #020617; color: #f8fafc; }
+        body.dark .bg-surface, body.dark .bg-white, body.dark .bg-gray-50, body.dark .bg-gray-100 { background-color: #0f172a !important; }
+        body.dark .bg-bgLight { background-color: #020617 !important; }
+        body.dark .text-secondary, body.dark .text-gray-700, body.dark .text-gray-600, body.dark .text-gray-500 { color: #f8fafc !important; }
+        body.dark .text-gray-500, body.dark .text-gray-600 { color: #cbd5e1 !important; }
+        body.dark .border-gray-100, body.dark .border-gray-200 { border-color: #334155 !important; }
+        body.dark .bg-primary { background-color: #38bdf8 !important; }
+        body.dark .bg-primaryDark { background-color: #0284c7 !important; }
+        body.dark .bg-blue-50 { background-color: #172554 !important; }
+        body.dark .text-primary { color: #7dd3fc !important; }
+        body.dark .shadow-sm, body.dark .shadow-md, body.dark .shadow-lg { box-shadow: none !important; }
+        .break-long-text {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+    </style>
+</head>
+<body class="text-secondary font-sans antialiased h-screen flex">
+
+    <div id="auth-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 p-4">
+        <div class="w-full max-w-md rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl">
+            <div class="mb-4 flex items-center justify-between">
+                <div>
+                    <h3 id="auth-title" class="text-xl font-bold text-secondary">Đăng nhập</h3>
+                    <p id="auth-subtitle" class="text-sm text-gray-500">Chào mừng bạn quay lại UniMind</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-primary">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <button type="button" onclick="closeAuthModal()" class="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition-colors hover:border-red-300 hover:text-red-500" aria-label="Đóng">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-4 flex rounded-xl bg-gray-100 p-1">
+                <button type="button" id="auth-tab-login" class="auth-tab active flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-all">Đăng nhập</button>
+                <button type="button" id="auth-tab-register" class="auth-tab flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-all">Đăng ký</button>
+            </div>
+
+            <div id="auth-error" class="mb-3 hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"></div>
+
+            <form id="login-form" class="space-y-3">
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="email@domain.com">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-gray-700">Mật khẩu</label>
+                    <input type="password" id="login-password" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryDark">Đăng nhập</button>
+            </form>
+
+            <form id="register-form" class="hidden space-y-3">
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-gray-700">Họ và tên</label>
+                    <input type="text" id="register-name" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Nguyễn Văn A">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="register-email" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="email@domain.com">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-gray-700">Mật khẩu</label>
+                    <input type="password" id="register-password" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Tối thiểu 6 ký tự">
+                </div>
+                <button type="submit" class="w-full rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryDark">Tạo tài khoản</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SIDEBAR (Desktop Only) -->
+    <aside class="hidden md:flex w-64 bg-surface border-r border-gray-200 flex-col shadow-sm z-20">
+        <!-- Logo -->
+        <div class="h-16 flex items-center px-6 border-b border-gray-100">
+            <h1 class="text-2xl font-bold text-secondary">UniMind <i class="fa-solid fa-sparkles text-primary text-sm"></i></h1>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 py-6 overflow-y-auto space-y-1">
+            <p class="px-6 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Menu chính</p>
+            <button onclick="switchTab('dashboard', this)" class="nav-item active w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-chart-line w-6 text-lg"></i> Tổng quan
+            </button>
+            <button onclick="switchTab('courses', this)" class="nav-item w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-book-open w-6 text-lg"></i> Lộ trình học
+            </button>
+            <button onclick="switchTab('ai', this)" class="nav-item w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-robot w-6 text-lg"></i> Trợ lý UniChat
+            </button>
+            <button onclick="switchTab('map', this)" class="nav-item w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-map-location-dot w-6 text-lg"></i> Bản đồ Campus
+            </button>
+
+            <p class="px-6 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Cá nhân</p>
+            <button onclick="switchTab('schedule', this)" class="nav-item w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-calendar-days w-6 text-lg"></i> Lịch học
+            </button>
+            <button onclick="switchTab('settings', this)" class="nav-item w-full flex items-center px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-gear w-6 text-lg"></i> Cài đặt
+            </button>
+        </nav>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-gray-100">
+            <div class="flex items-center gap-3">
+                <img src="https://i.pravatar.cc/150?img=12" alt="User" class="w-10 h-10 rounded-full border-2 border-primary">
+                <div class="min-w-0">
+                    <p id="sidebar-user-name" class="text-sm font-bold">Khách</p>
+                    <p id="sidebar-user-role" class="break-long-text text-xs text-gray-500">Chưa đăng nhập</p>
+                </div>
+            </div>
+            <button id="logout-btn" type="button" onclick="logout()" class="mt-3 hidden w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-red-300 hover:text-red-500">
+                <i class="fa-solid fa-right-from-bracket mr-2"></i>Đăng xuất
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN WRAPPER -->
+    <div class="flex-1 flex flex-col relative h-screen w-full">
+
+        <!-- HEADER (Desktop & Mobile) -->
+        <header class="h-16 bg-surface border-b border-gray-200 flex items-center justify-between px-4 md:px-8 shadow-sm z-10 shrink-0">
+            <!-- Mobile Logo -->
+            <div class="md:hidden flex items-center">
+                <h1 class="text-xl font-bold text-secondary">UniMind <i class="fa-solid fa-sparkles text-primary text-xs"></i></h1>
+            </div>
+
+            <!-- Desktop Search Bar -->
+            <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-2 w-96">
+                <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
+                <input type="text" placeholder="Tìm kiếm khóa học, tài liệu..." class="bg-transparent border-none focus:ring-0 text-sm ml-2 w-full outline-none">
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <button id="notification-button" type="button" onclick="toggleNotifications()" class="relative p-2 text-gray-500 transition-colors hover:text-primary" aria-expanded="false">
+                        <i class="fa-regular fa-bell text-xl"></i>
+                        <span id="notification-badge" class="absolute right-1 top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full border-2 border-white bg-red-500"></span>
+                    </button>
+                    <div id="notification-panel" class="absolute right-0 top-12 z-50 hidden w-80 max-w-[90vw] rounded-2xl border border-gray-200 bg-white shadow-xl">
+                        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                            <div>
+                                <p class="text-sm font-semibold text-secondary">Thông báo</p>
+                                <p class="text-xs text-gray-500">Lịch học và sự kiện cần chú ý</p>
+                            </div>
+                            <button type="button" onclick="markNotificationsRead()" class="text-xs font-medium text-primary hover:underline">Đánh dấu đã đọc</button>
+                        </div>
+                        <div id="notification-list" class="max-h-80 overflow-y-auto p-2"></div>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleDarkMode()" class="rounded-full border border-gray-200 p-2 text-gray-600 transition-colors hover:border-primary hover:text-primary">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+                <button id="header-auth-button" type="button" onclick="handleHeaderUserClick()" class="hidden md:flex items-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:border-primary hover:text-primary">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Đăng nhập</span>
+                </button>
+                <div class="md:hidden flex items-center gap-2">
+                    <img src="https://i.pravatar.cc/150?img=12" alt="User" class="w-8 h-8 rounded-full border-2 border-primary">
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto bg-bgLight relative" id="main-content">
+
+            <!-- VIEW 1: DASHBOARD -->
+            <div id="view-dashboard" class="view-section active p-4 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto">
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-secondary">Tổng quan học tập</h2>
+                        <p class="text-sm text-gray-500 mt-1" id="current-date">Hôm nay</p>
+                    </div>
+                    <button onclick="exportToPdf()" class="hidden md:flex bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primaryDark transition-colors items-center gap-2">
+                        <i class="fa-solid fa-download"></i> Xuất báo cáo
+                    </button>
+                </div>
+
+                <!-- Grid Layout cho Dashboard -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <!-- Progress Card -->
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="font-bold text-gray-700">Tiến độ Học kỳ 1</h3>
+                            <i class="fa-solid fa-chart-pie text-gray-400"></i>
+                        </div>
+                        <div class="flex items-center gap-6">
+                            <div class="w-28 h-28 flex-shrink-0">
+                                <svg viewBox="0 0 36 36" class="circular-chart text-primary">
+                                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <path id="dashboard-progress-circle" class="circle" stroke="currentColor" stroke-dasharray="68, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <text id="dashboard-progress-text" x="18" y="20.35" class="percentage">68%</text>
+                                </svg>
+                            </div>
+                            <div>
+                                <p id="dashboard-gpa" class="text-2xl font-bold text-secondary">3.2 <span class="text-sm font-normal text-gray-500">/ 4.0</span></p>
+                                <p id="dashboard-progress-summary" class="text-xs text-gray-500 mt-1">GPA Hiện tại</p>
+                                <div id="dashboard-trend" class="mt-3 text-sm font-semibold text-green-600 bg-green-50 inline-block px-2 py-1 rounded-md">
+                                    <i class="fa-solid fa-arrow-trend-up"></i> Tăng 5%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Suggested Actions -->
+                    <div class="bg-gradient-to-br from-primary to-blue-700 rounded-2xl p-6 shadow-md text-white relative overflow-hidden flex flex-col justify-between">
+                        <i class="fa-solid fa-robot absolute -right-4 -bottom-4 text-8xl opacity-10"></i>
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-lg"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>UniMind Đề xuất</h3>
+                            </div>
+                            <p class="text-sm text-blue-100 mb-4">Bạn có bài kiểm tra môn Quản trị học vào ngày mai. AI đã chuẩn bị sẵn bộ đề ôn tập.</p>
+                        </div>
+                        <button onclick="switchTab('ai')" class="bg-white text-primary w-full py-2.5 rounded-xl font-bold text-sm shadow-sm hover:bg-gray-50 transition-colors">
+                            Bắt đầu ôn tập ngay
+                        </button>
+                    </div>
+
+                    <!-- Today's Tasks -->
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100 lg:row-span-2">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-gray-700">Mục tiêu hôm nay</h3>
+                            <button class="text-primary text-sm hover:underline">Xem lịch</button>
+                        </div>
+
+                        <div class="mb-4 flex gap-2">
+                            <input id="task-title" type="text" placeholder="Thêm nhiệm vụ mới..." class="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <button type="button" onclick="addTask()" class="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primaryDark">Thêm</button>
+                        </div>
+                        <div class="mb-4 flex gap-2">
+                            <input id="task-search" type="text" placeholder="Tìm kiếm nhiệm vụ..." class="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <select id="task-filter" class="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none">
+                                <option value="all">Tất cả</option>
+                                <option value="active">Đang làm</option>
+                                <option value="completed">Hoàn thành</option>
+                            </select>
+                        </div>
+                        <div id="task-list" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Weekly Stats Bar Chart (CSS based) -->
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100 md:col-span-2">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-gray-700">Thời gian học tập (Tuần này)</h3>
+                            <select class="bg-gray-50 border border-gray-200 text-xs rounded-lg px-2 py-1 outline-none">
+                                <option>Tuần này</option>
+                                <option>Tuần trước</option>
+                            </select>
+                        </div>
+                        <div class="h-40 w-full">
+                            <canvas id="studyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: COURSES (Lộ trình học) -->
+            <div id="view-courses" class="view-section p-4 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto">
+                <h2 class="text-2xl font-bold text-secondary mb-6">Môn học đang học (Học kỳ 1)</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- Course 1 -->
+                    <div class="bg-surface rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-blue-100 text-primary rounded-xl flex items-center justify-center text-xl"><i class="fa-solid fa-code"></i></div>
+                            <span class="text-xs font-bold bg-blue-50 text-primary px-2 py-1 rounded-md">3 Tín chỉ</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-secondary mb-1">Cấu trúc dữ liệu & Giải thuật</h3>
+                        <p class="text-sm text-gray-500 mb-4">Giảng viên: TS. Nguyễn Trọng A</p>
+
+                        <div class="mb-2 flex justify-between text-xs font-semibold">
+                            <span class="text-gray-600">Tiến độ</span>
+                            <span class="text-primary">60%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div class="bg-primary h-2 rounded-full" style="width: 60%"></div>
+                        </div>
+                        <div class="flex justify-between items-center border-t border-gray-100 pt-3">
+                            <span class="text-xs text-gray-500"><i class="fa-solid fa-file-lines mr-1"></i> 5 Bài tập</span>
+                            <button class="text-sm font-semibold text-primary hover:text-primaryDark">Vào học</button>
+                        </div>
+                    </div>
+
+                    <!-- Course 2 -->
+                    <div class="bg-surface rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-orange-100 text-orange-500 rounded-xl flex items-center justify-center text-xl"><i class="fa-solid fa-briefcase"></i></div>
+                            <span class="text-xs font-bold bg-orange-50 text-orange-500 px-2 py-1 rounded-md">3 Tín chỉ</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-secondary mb-1">Quản trị kinh doanh cơ bản</h3>
+                        <p class="text-sm text-gray-500 mb-4">Giảng viên: ThS. Trần Thị B</p>
+
+                        <div class="mb-2 flex justify-between text-xs font-semibold">
+                            <span class="text-gray-600">Tiến độ</span>
+                            <span class="text-orange-500">85%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div class="bg-orange-500 h-2 rounded-full" style="width: 85%"></div>
+                        </div>
+                        <div class="flex justify-between items-center border-t border-gray-100 pt-3">
+                            <span class="text-xs text-gray-500"><i class="fa-solid fa-file-lines mr-1"></i> 2 Bài tập</span>
+                            <button class="text-sm font-semibold text-orange-500 hover:text-orange-600">Vào học</button>
+                        </div>
+                    </div>
+
+                    <!-- Course 3 -->
+                    <div class="bg-surface rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-purple-100 text-purple-500 rounded-xl flex items-center justify-center text-xl"><i class="fa-solid fa-language"></i></div>
+                            <span class="text-xs font-bold bg-purple-50 text-purple-500 px-2 py-1 rounded-md">2 Tín chỉ</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-secondary mb-1">Tiếng Anh chuyên ngành</h3>
+                        <p class="text-sm text-gray-500 mb-4">Giảng viên: TS. Lê Văn C</p>
+
+                        <div class="mb-2 flex justify-between text-xs font-semibold">
+                            <span class="text-gray-600">Tiến độ</span>
+                            <span class="text-purple-500">40%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div class="bg-purple-500 h-2 rounded-full" style="width: 40%"></div>
+                        </div>
+                        <div class="flex justify-between items-center border-t border-gray-100 pt-3">
+                            <span class="text-xs text-gray-500"><i class="fa-solid fa-file-lines mr-1"></i> 8 Bài tập</span>
+                            <button class="text-sm font-semibold text-purple-500 hover:text-purple-600">Vào học</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: AI CHAT -->
+            <div id="view-ai" class="view-section h-full relative">
+                <!-- Desktop Chat Layout: Centered max-width for readability -->
+                <div class="flex flex-col h-full max-w-4xl mx-auto bg-surface md:shadow-lg md:border-x border-gray-200 relative">
+
+                    <!-- Chat Header -->
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center shrink-0">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white">
+                                <i class="fa-solid fa-robot"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-secondary text-sm md:text-base">UniMind AI Assistant</h3>
+                                <p class="text-xs text-green-500 flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span> Trực tuyến</p>
+                            </div>
+                        </div>
+                        <button class="text-gray-400 hover:text-primary"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                    </div>
+
+                    <!-- Chat History -->
+                    <div id="chat-history" class="flex-grow p-4 md:p-6 overflow-y-auto space-y-4 pb-24 md:pb-32 bg-gray-50">
+                        <!-- AI Welcome Message -->
+                        <div class="flex gap-3 max-w-[90%] md:max-w-[75%]">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-600 flex-shrink-0 flex items-center justify-center text-white text-xs">
+                                <i class="fa-solid fa-robot"></i>
+                            </div>
+                            <div class="bg-white border border-gray-100 p-4 rounded-2xl rounded-tl-none shadow-sm text-sm text-secondary leading-relaxed">
+                                Chào bạn! Mình là UniMind AI. Mình nhận thấy bạn sắp có bài kiểm tra môn <strong>Quản trị Kinh doanh</strong> vào ngày mai. Bạn muốn ôn tập phần nào hôm nay?
+                            </div>
+                        </div>
+
+                        <!-- Suggested Prompts -->
+                        <div class="flex flex-wrap gap-2 pl-11" id="suggestion-chips">
+                            <button onclick="sendSuggestedMessage('Giải thích khái niệm SWOT bằng ví dụ thực tế.')" class="bg-blue-50 text-primary border border-blue-200 px-3 py-1.5 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors shadow-sm">
+                                <i class="fa-solid fa-bolt text-yellow-500 mr-1"></i> Giải thích SWOT
+                            </button>
+                            <button onclick="sendSuggestedMessage('Tạo 3 câu hỏi trắc nghiệm về Chương 5.')" class="bg-blue-50 text-primary border border-blue-200 px-3 py-1.5 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors shadow-sm">
+                                <i class="fa-solid fa-list-check text-green-500 mr-1"></i> Tạo trắc nghiệm
+                            </button>
+                            <button onclick="sendSuggestedMessage('Tóm tắt cấu trúc dữ liệu Tree.')" class="bg-blue-50 text-primary border border-blue-200 px-3 py-1.5 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors shadow-sm">
+                                Tóm tắt Data Tree
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input Area -->
+                    <div class="absolute bottom-0 left-0 w-full p-4 bg-surface border-t border-gray-100 pb-20 md:pb-4 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)]">
+                        <form id="chat-form" class="flex gap-3 items-end bg-gray-50 p-2 md:p-3 rounded-2xl border border-gray-200 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all shadow-inner">
+                            <button type="button" class="p-2 text-gray-400 hover:text-primary transition-colors" title="Đính kèm tài liệu"><i class="fa-solid fa-paperclip text-lg"></i></button>
+                            <textarea id="chat-input" rows="1" class="w-full bg-transparent border-none focus:ring-0 text-sm py-2 resize-none max-h-32 outline-none" placeholder="Nhập câu hỏi hoặc yêu cầu..."></textarea>
+                            <button type="submit" class="w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-xl hover:bg-primaryDark flex-shrink-0 flex items-center justify-center transition-transform hover:scale-105 shadow-md">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                        <div class="text-center mt-2 text-[10px] md:text-xs text-gray-400">AI có thể cung cấp thông tin chưa chính xác. Vui lòng đối chiếu với tài liệu gốc.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: MAP (Khuôn viên) -->
+            <div id="view-map" class="view-section h-full p-0 flex-col md:flex-row relative">
+
+                <!-- Desktop Sidebar Map Info (Hidden on mobile) -->
+                <div class="hidden md:flex flex-col w-80 bg-surface border-r border-gray-200 h-full z-10 shadow-lg">
+                    <div class="p-4 border-b border-gray-100">
+                        <h2 class="text-xl font-bold text-secondary mb-3">Khám phá Khuôn viên</h2>
+                        <div class="bg-gray-100 rounded-lg flex items-center px-3 py-2">
+                            <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
+                            <input id="map-search" type="text" oninput="filterLocations()" placeholder="Tìm phòng, tòa nhà..." class="bg-transparent border-none text-sm ml-2 w-full outline-none">
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button type="button" onclick="selectLocation('library')" class="map-filter-item bg-blue-50 text-primary px-2 py-1 rounded text-xs font-semibold cursor-pointer">Thư viện</button>
+                            <button type="button" onclick="selectLocation('lab')" class="map-filter-item bg-gray-200 text-gray-600 px-2 py-1 rounded text-xs font-semibold cursor-pointer">Phòng học</button>
+                            <button type="button" onclick="selectLocation('towerA')" class="map-filter-item bg-gray-200 text-gray-600 px-2 py-1 rounded text-xs font-semibold cursor-pointer">Hội thảo</button>
+                        </div>
+                    </div>
+                    <!-- Detailed Info Panel (Shows when pin is clicked) -->
+                    <div id="desktop-location-info" class="p-6 hidden flex-col h-full bg-gray-50">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 id="map-title" class="font-bold text-xl text-secondary">Phòng Lab 302 - Tòa B</h3>
+                                <p id="map-subtitle" class="text-sm text-gray-500">Khoa Công nghệ Thông tin</p>
+                            </div>
+                            <span id="map-status" class="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded uppercase">Trống</span>
+                        </div>
+                        <img id="map-image" src="https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&q=80&w=400&h=200" alt="Lab Room" class="w-full h-32 object-cover rounded-xl mb-4 shadow-sm">
+
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <div class="bg-white p-3 rounded-xl border border-gray-100 text-center shadow-sm">
+                                <div id="map-main-stat" class="text-primary font-bold text-2xl">15</div>
+                                <div class="text-xs text-gray-500 mt-1">Chỗ trống</div>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-gray-100 text-center shadow-sm">
+                                <div id="map-extra-stat" class="text-orange-500 font-bold text-xl"><i class="fa-solid fa-wifi"></i></div>
+                                <div class="text-xs text-gray-500 mt-1">Wifi Mạnh</div>
+                            </div>
+                        </div>
+
+                        <p id="map-description" class="text-sm text-gray-600 mb-6">Trang bị: 40 Máy tính cấu hình cao (Core i7, 16GB RAM), Máy chiếu, Bảng tương tác.</p>
+
+                        <div class="mt-auto space-y-3">
+                            <button class="w-full bg-primary text-white py-3 rounded-xl font-bold text-sm shadow-md hover:bg-primaryDark transition-colors flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-location-arrow"></i> Dẫn đường (Web 3D)
+                            </button>
+                            <button onclick="hideDesktopLocationInfo()" class="w-full bg-white text-gray-600 border border-gray-200 py-3 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors">
+                                Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="flex-1 relative bg-[#e5e7eb] overflow-hidden h-full">
+
+                    <!-- Mobile Search Bar (Overlay on map) -->
+                    <div class="md:hidden absolute top-4 left-4 right-4 z-20">
+                        <div class="bg-white rounded-2xl shadow-lg flex items-center px-4 py-3">
+                            <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
+                            <input type="text" placeholder="Tìm phòng học..." class="flex-grow bg-transparent border-none text-sm ml-3 outline-none">
+                        </div>
+                        <div class="flex gap-2 mt-3 overflow-x-auto pb-1 no-scrollbar">
+                            <button class="bg-white px-4 py-1.5 rounded-full text-xs font-semibold text-secondary shadow-sm whitespace-nowrap"><i class="fa-solid fa-book-open text-primary mr-1"></i> Thư viện</button>
+                            <button class="bg-secondary text-white px-4 py-1.5 rounded-full text-xs font-semibold shadow-sm whitespace-nowrap"><i class="fa-solid fa-computer text-white mr-1"></i> Phòng Lab</button>
+                        </div>
+                    </div>
+
+                    <!-- Simulated Map Graphic -->
+                    <div class="absolute inset-0 opacity-40" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
+                    <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                        <path d="M 10% 20% Q 30% 30% 40% 60% T 80% 80%" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+                        <path d="M 0% 50% L 40% 40% L 60% 10%" fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>
+                    </svg>
+
+                    <!-- Buildings -->
+                    <button onclick="selectLocation('towerA')" class="absolute top-[20%] left-[20%] w-40 h-28 bg-white rounded-xl shadow-md border-2 border-gray-300 flex items-center justify-center text-sm font-bold text-gray-400 rotate-[-5deg] hover:border-primary hover:text-primary transition-colors cursor-pointer">Tòa A (Kinh tế)</button>
+                    <button onclick="selectLocation('lab')" class="absolute top-[45%] right-[15%] w-32 h-40 bg-white rounded-xl shadow-xl border-2 border-primary flex flex-col items-center justify-center text-sm font-bold text-primary rotate-[3deg] z-10 cursor-pointer">
+                        <i class="fa-solid fa-computer text-3xl mb-2"></i>
+                        Tòa B (IT)
+                    </button>
+                    <button onclick="selectLocation('library')" class="absolute bottom-[20%] left-[30%] w-48 h-32 bg-white rounded-xl shadow-md border-2 border-green-400 flex flex-col items-center justify-center text-sm font-bold text-green-600 rotate-[5deg] cursor-pointer">
+                        <i class="fa-solid fa-book-open-reader text-3xl mb-2"></i>
+                        Thư viện TT
+                    </button>
+
+                    <!-- Interactive Pin -->
+                    <div class="pulse-pin top-[50%] right-[25%]" onclick="showLocationInfo()"></div>
+
+                    <!-- AR Mode Button -->
+                    <button class="absolute bottom-[100px] md:bottom-8 right-5 w-14 h-14 bg-secondary text-white rounded-full shadow-2xl flex items-center justify-center hover:bg-gray-800 transition-transform hover:scale-110 z-20">
+                        <i class="fa-solid fa-vr-cardboard text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Mobile Location Info Bottom Sheet -->
+                <div id="mobile-location-info" class="md:hidden absolute bottom-[80px] left-4 right-4 bg-white rounded-3xl p-5 shadow-2xl transform translate-y-[150%] transition-transform duration-300 z-30 border border-gray-100">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-lg text-secondary">Phòng Lab 302 - Tòa B</h3>
+                            <p class="text-xs text-gray-500">Khoa Công nghệ Thông tin</p>
+                        </div>
+                        <button onclick="hideLocationInfo()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-times"></i></button>
+                    </div>
+                    <div class="flex gap-4 mb-4">
+                        <div class="flex-1 bg-green-50 rounded-xl p-3 text-center border border-green-100">
+                            <div class="text-green-600 font-bold text-lg">Trống</div>
+                            <div class="text-[10px] text-green-700">Trạng thái</div>
+                        </div>
+                        <div class="flex-1 bg-blue-50 rounded-xl p-3 text-center border border-blue-100">
+                            <div class="text-primary font-bold text-lg">15</div>
+                            <div class="text-[10px] text-primaryDark">Chỗ ngồi lại</div>
+                        </div>
+                    </div>
+                    <button class="w-full bg-primary text-white py-3 rounded-xl font-bold text-sm shadow-md hover:bg-primaryDark flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-location-arrow"></i> Dẫn đường (AR Camera)
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIEW 5: SCHEDULE -->
+            <div id="view-schedule" class="view-section p-4 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-secondary">Lịch học & Công việc</h2>
+                        <p class="text-sm text-gray-500 mt-1">Theo dõi sự kiện quan trọng trong tuần làm việc</p>
+                    </div>
+                    <div class="rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-primary">Tuần 29</div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-[1.2fr_0.8fr] gap-6">
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-700">Lịch trong tuần</h3>
+                            <button class="text-sm font-semibold text-primary">+ Thêm sự kiện</button>
+                        </div>
+                        <div id="schedule-list" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-4">Tóm tắt</h3>
+                        <div class="space-y-3">
+                            <div class="rounded-xl border border-gray-100 p-3">
+                                <p class="text-xs text-gray-500">Buổi họp</p>
+                                <p id="schedule-meetings" class="text-xl font-bold text-secondary">3</p>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 p-3">
+                                <p class="text-xs text-gray-500">Nhiệm vụ</p>
+                                <p id="schedule-tasks" class="text-xl font-bold text-secondary">5</p>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 p-3">
+                                <p class="text-xs text-gray-500">Công việc còn lại</p>
+                                <p id="schedule-remaining" class="text-xl font-bold text-primary">2</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 6: SETTINGS -->
+            <div id="view-settings" class="view-section p-4 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 xl:grid-cols-[1fr_0.9fr] gap-6">
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-4">Thông tin tài khoản</h3>
+                        <div class="flex items-center gap-4">
+                            <img src="https://i.pravatar.cc/150?img=12" alt="User" class="w-14 h-14 rounded-full border-2 border-primary">
+                            <div class="min-w-0 flex-1">
+                                <p id="settings-name" class="font-bold text-secondary">Khách</p>
+                                <p id="settings-email" class="break-long-text text-sm text-gray-500">Chưa đăng nhập</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
+                            <div class="rounded-xl border border-gray-100 p-3">
+                                <p class="text-gray-500">Vai trò</p>
+                                <p class="font-semibold text-secondary">Quản lý sản phẩm</p>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 p-3">
+                                <p class="text-gray-500">Đơn vị</p>
+                                <p class="font-semibold text-secondary">UniMind Labs</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface rounded-2xl p-6 shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-4">Tùy chọn hệ thống</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center justify-between rounded-xl border border-gray-100 p-3">
+                                <span class="text-sm text-gray-600">Thông báo đẩy</span>
+                                <input id="setting-notify" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary">
+                            </label>
+                            <label class="flex items-center justify-between rounded-xl border border-gray-100 p-3">
+                                <span class="text-sm text-gray-600">Email báo cáo</span>
+                                <input id="setting-email-report" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary">
+                            </label>
+                            <label class="flex items-center justify-between rounded-xl border border-gray-100 p-3">
+                                <span class="text-sm text-gray-600">Chế độ tối</span>
+                                <input id="setting-dark" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary">
+                            </label>
+                        </div>
+                        <button onclick="saveSettings()" class="mt-4 w-full rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white hover:bg-primaryDark">Lưu thay đổi</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR (Mobile Only) -->
+        <nav class="md:hidden absolute bottom-0 w-full bg-surface/90 backdrop-blur-md border-t border-gray-200 flex justify-around items-center pb-6 pt-2 px-2 z-50 rounded-t-3xl shadow-[0_-5px_15px_rgba(0,0,0,0.05)] shrink-0">
+            <button class="nav-item-mobile active flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" onclick="switchTab('dashboard', this, true)">
+                <i class="fa-solid fa-house text-xl mb-1 transition-transform"></i>
+                <span class="text-[10px] font-semibold">Tổng quan</span>
+            </button>
+            <button class="nav-item-mobile flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" onclick="switchTab('courses', this, true)">
+                <i class="fa-solid fa-book-open text-xl mb-1 transition-transform"></i>
+                <span class="text-[10px] font-semibold">Khóa học</span>
+            </button>
+
+            <!-- Center Floating Action Button (AI Chat) -->
+            <div class="relative -top-6">
+                <button class="w-14 h-14 bg-gradient-to-b from-primary to-primaryDark rounded-full shadow-lg shadow-blue-500/40 flex items-center justify-center text-white transform hover:scale-105 transition-all ring-4 ring-bgLight" onclick="switchTab('ai', this, true)">
+                    <i class="fa-solid fa-robot text-2xl"></i>
+                </button>
+            </div>
+
+            <button class="nav-item-mobile flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" onclick="switchTab('map', this, true)">
+                <i class="fa-solid fa-map-location-dot text-xl mb-1 transition-transform"></i>
+                <span class="text-[10px] font-semibold">Bản đồ</span>
+            </button>
+            <button class="nav-item-mobile flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" onclick="switchTab('settings', this, true)">
+                <i class="fa-solid fa-user text-xl mb-1 transition-transform"></i>
+                <span class="text-[10px] font-semibold">Cá nhân</span>
+            </button>
+        </nav>
+    </div>
+
+<script>
+    // --- Lấy ngày hiện tại ---
+    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('vi-VN', dateOptions);
+
+    // --- Data Storage ---
+    const TASKS_STORAGE_KEY = 'unimind-tasks';
+    const CHAT_STORAGE_KEY = 'unimind-chat-history';
+    const THEME_STORAGE_KEY = 'unimind-theme';
+    const SETTINGS_STORAGE_KEY = 'unimind-settings';
+    const NOTIFICATION_STORAGE_KEY = 'unimind-notifications';
+
+    let tasks = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
+    let chatMessages = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]');
+    let notifications = JSON.parse(localStorage.getItem(NOTIFICATION_STORAGE_KEY) || 'null');
+
+    if (!Array.isArray(notifications) || notifications.length === 0) {
+        notifications = [
+            { id: 1, title: 'Lịch học hôm nay', message: 'Cấu trúc dữ liệu & Giải thuật lúc 08:30', time: '10 phút nữa', type: 'class', unread: true },
+            { id: 2, title: 'Sự kiện quan trọng', message: 'Họp nhóm dự án UniMind lúc 14:00', time: '3 giờ nữa', type: 'event', unread: true },
+            { id: 3, title: 'Nhắc việc', message: 'Nộp Lab 3 trước 23:59', time: 'Hôm nay', type: 'task', unread: false }
+        ];
+        localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(notifications));
+    }
+
+    function saveNotifications() {
+        localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(notifications));
+    }
+
+    function renderNotifications() {
+        const panel = document.getElementById('notification-list');
+        const badge = document.getElementById('notification-badge');
+        if (!panel) return;
+
+        const unreadCount = notifications.filter(item => item.unread).length;
+        if (badge) {
+            badge.classList.toggle('hidden', unreadCount === 0);
+            badge.textContent = unreadCount > 0 ? unreadCount : '';
+        }
+
+        if (!notifications.length) {
+            panel.innerHTML = '<div class="px-3 py-6 text-center text-sm text-gray-500">Không có thông báo mới</div>';
+            return;
+        }
+
+        panel.innerHTML = notifications.map(item => `
+            <button type="button" class="mb-2 flex w-full items-start gap-3 rounded-xl border border-gray-100 px-3 py-3 text-left transition-colors hover:bg-gray-50 ${item.unread ? 'bg-blue-50/70' : 'bg-white'}">
+                <div class="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full ${item.type === 'class' ? 'bg-blue-100 text-primary' : item.type === 'event' ? 'bg-orange-100 text-orange-500' : 'bg-red-100 text-red-500'}">
+                    <i class="${item.type === 'class' ? 'fa-solid fa-calendar-check' : item.type === 'event' ? 'fa-solid fa-bell' : 'fa-solid fa-circle-exclamation'}"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-sm font-semibold text-secondary">${item.title}</p>
+                        ${item.unread ? '<span class="h-2.5 w-2.5 rounded-full bg-primary"></span>' : ''}
+                    </div>
+                    <p class="mt-1 text-sm text-gray-600">${item.message}</p>
+                    <p class="mt-1 text-xs text-gray-400">${item.time}</p>
+                </div>
+            </button>
+        `).join('');
+    }
+
+    function toggleNotifications() {
+        const panel = document.getElementById('notification-panel');
+        const button = document.getElementById('notification-button');
+        if (!panel || !button) return;
+
+        const shouldOpen = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !shouldOpen);
+        button.setAttribute('aria-expanded', String(shouldOpen));
+
+        if (shouldOpen) {
+            notifications = notifications.map(item => ({ ...item, unread: false }));
+            saveNotifications();
+            renderNotifications();
+        }
+    }
+
+    function markNotificationsRead() {
+        notifications = notifications.map(item => ({ ...item, unread: false }));
+        saveNotifications();
+        renderNotifications();
+    }
+
+    function handleNotificationOutsideClick(event) {
+        const panel = document.getElementById('notification-panel');
+        const button = document.getElementById('notification-button');
+        if (!panel || panel.classList.contains('hidden')) return;
+        if (panel.contains(event.target) || button?.contains(event.target)) return;
+        panel.classList.add('hidden');
+        button?.setAttribute('aria-expanded', 'false');
+    }
+
+    if (tasks.length === 0) {
+        tasks = [
+            { id: 1, title: 'Hoàn thiện Lab 3 Cấu trúc dữ liệu', completed: false, due: '23:59 nay', category: 'Tự học' },
+            { id: 2, title: 'Đọc Chapter 5 - QTKD', completed: false, due: '45 phút', category: 'Học tập' },
+            { id: 3, title: 'Học nhóm môn Tiếng Anh', completed: true, due: 'Hoàn thành lúc 14:00', category: 'Nhóm' }
+        ];
+        localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function saveTasks() {
+        localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function addTask() {
+        const input = document.getElementById('task-title');
+        const title = input.value.trim();
+        if (!title) return;
+
+        tasks.unshift({ id: Date.now(), title, completed: false, due: 'Mới thêm', category: 'Học tập' });
+        saveTasks();
+        renderTasks();
+        input.value = '';
+    }
+
+    function renderTasks() {
+        const taskList = document.getElementById('task-list');
+        const searchInput = document.getElementById('task-search');
+        const filterSelect = document.getElementById('task-filter');
+        if (!taskList) return;
+
+        const keyword = (searchInput?.value || '').toLowerCase();
+        const filter = filterSelect?.value || 'all';
+        const visibleTasks = tasks.filter(task => {
+            const matchesText = task.title.toLowerCase().includes(keyword);
+            const matchesFilter = filter === 'all' || (filter === 'active' && !task.completed) || (filter === 'completed' && task.completed);
+            return matchesText && matchesFilter;
+        });
+
+        taskList.innerHTML = '';
+        if (visibleTasks.length === 0) {
+            taskList.innerHTML = '<div class="rounded-xl border border-dashed border-gray-200 p-4 text-sm text-gray-500">Không có nhiệm vụ phù hợp</div>';
+            updateDashboard();
+            return;
+        }
+
+        visibleTasks.forEach(task => {
+            const row = document.createElement('div');
+            row.className = 'flex gap-4 items-start group';
+            row.innerHTML = `
+                <div class="mt-1"><input type="checkbox" ${task.completed ? 'checked' : ''} class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"></div>
+                <div class="flex-grow pb-4 border-b border-gray-100 ${task.completed ? 'opacity-60' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-semibold text-secondary text-sm ${task.completed ? 'line-through' : 'group-hover:text-primary transition-colors'}">${task.title}</h4>
+                        <button type="button" class="text-xs text-gray-400 hover:text-red-500" title="Xóa nhiệm vụ"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="flex gap-3 mt-1 text-xs text-gray-500">
+                        <span class="${task.completed ? 'text-green-500' : 'text-red-500'} font-medium"><i class="fa-regular fa-clock mr-1"></i>${task.due}</span>
+                        <span><i class="fa-solid fa-building mr-1"></i>${task.category}</span>
+                    </div>
+                </div>
+            `;
+
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', () => {
+                task.completed = checkbox.checked;
+                saveTasks();
+                renderTasks();
+            });
+
+            const removeBtn = row.querySelector('button');
+            removeBtn.addEventListener('click', () => {
+                tasks = tasks.filter(item => item.id !== task.id);
+                saveTasks();
+                renderTasks();
+            });
+
+            taskList.appendChild(row);
+        });
+
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        const total = tasks.length;
+        const completed = tasks.filter(task => task.completed).length;
+        const progress = total ? Math.round((completed / total) * 100) : 0;
+        const gpa = (3.0 + completed * 0.05).toFixed(1);
+        const progressCircle = document.getElementById('dashboard-progress-circle');
+        const progressText = document.getElementById('dashboard-progress-text');
+        const gpaEl = document.getElementById('dashboard-gpa');
+        const summaryEl = document.getElementById('dashboard-progress-summary');
+        const trendEl = document.getElementById('dashboard-trend');
+
+        if (progressCircle) progressCircle.setAttribute('stroke-dasharray', `${progress}, 100`);
+        if (progressText) progressText.textContent = `${progress}%`;
+        if (gpaEl) gpaEl.innerHTML = `${gpa} <span class="text-sm font-normal text-gray-500">/ 4.0</span>`;
+        if (summaryEl) summaryEl.textContent = `${completed}/${total} nhiệm vụ hoàn thành`;
+        if (trendEl) {
+            trendEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> ${progress >= 50 ? 'Tiến bộ tốt' : 'Cần cố gắng hơn'}`;
+        }
+    }
+
+    function initStudyChart() {
+        const ctx = document.getElementById('studyChart');
+        if (!ctx || typeof Chart === 'undefined') return;
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+                datasets: [{
+                    label: 'Giờ học',
+                    data: [2, 3.5, 4.5, 2.5, 1.5, 0, 0],
+                    backgroundColor: ['#38bdf8', '#38bdf8', '#0ea5e9', '#38bdf8', '#94a3b8', '#94a3b8', '#94a3b8'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#64748b' },
+                        grid: { color: 'rgba(148, 163, 184, 0.2)' }
+                    },
+                    x: {
+                        ticks: { color: '#64748b' }
+                    }
+                }
+            }
+        });
+    }
+
+    function exportToPdf() {
+        const title = document.getElementById('current-date')?.textContent || 'Báo cáo UniMind';
+        const completed = tasks.filter(task => task.completed).length;
+        const total = tasks.length;
+        const printWindow = window.open('', '_blank', 'width=900,height=700');
+        if (!printWindow) return;
+
+        printWindow.document.write(`<!DOCTYPE html><html><head><title>Báo cáo UniMind</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a} h1{margin-bottom:8px} .box{border:1px solid #e2e8f0;padding:12px;border-radius:12px;margin-top:12px}</style></head><body><h1>Báo cáo học tập UniMind</h1><p>${title}</p><div class="box">Tiến độ hoàn thành: ${completed}/${total} nhiệm vụ</div><div class="box">Ghi chú: Báo cáo được tạo từ dữ liệu hiện tại trên trang.</div></body></html>`);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 400);
+    }
+
+    function applyTheme() {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+        document.body.classList.toggle('dark', savedTheme === 'dark');
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) {
+            themeIcon.className = savedTheme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+    }
+
+    function toggleDarkMode() {
+        const isDark = document.body.classList.toggle('dark');
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) {
+            themeIcon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+    }
+
+    function saveChatHistory() {
+        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatMessages));
+    }
+
+    function renderChatHistory() {
+        if (!chatHistory) return;
+        chatHistory.innerHTML = '';
+        chatMessages.forEach(message => appendMessage(message.content, message.sender, false));
+    }
+
+    const scheduleData = [
+        { time: '08:30', title: 'Họp dự án sản phẩm', type: 'Meeting', color: 'bg-blue-50 text-primary' },
+        { time: '10:00', title: 'Review tiến độ học tập', type: 'Task', color: 'bg-orange-50 text-orange-500' },
+        { time: '14:00', title: 'Demo UniMind AI', type: 'Demo', color: 'bg-green-50 text-green-600' }
+    ];
+
+    function renderSchedule() {
+        const list = document.getElementById('schedule-list');
+        if (!list) return;
+        list.innerHTML = scheduleData.map(item => `
+            <div class="flex items-start gap-3 rounded-xl border border-gray-100 p-3">
+                <div class="rounded-lg ${item.color} px-2 py-1 text-xs font-semibold">${item.time}</div>
+                <div>
+                    <p class="font-semibold text-secondary">${item.title}</p>
+                    <p class="text-sm text-gray-500">${item.type}</p>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('schedule-meetings').textContent = scheduleData.filter(i => i.type === 'Meeting').length;
+        document.getElementById('schedule-tasks').textContent = scheduleData.filter(i => i.type === 'Task').length + 2;
+        document.getElementById('schedule-remaining').textContent = Math.max(1, 4 - scheduleData.length);
+    }
+
+    function getSettings() {
+        try {
+            return JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)) || {};
+        } catch {
+            return {};
+        }
+    }
+
+    function saveSettings() {
+        const settings = {
+            notify: document.getElementById('setting-notify')?.checked || false,
+            emailReport: document.getElementById('setting-email-report')?.checked || false,
+            dark: document.getElementById('setting-dark')?.checked || false
+        };
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+        if (settings.dark) {
+            document.body.classList.add('dark');
+        } else {
+            document.body.classList.remove('dark');
+        }
+        localStorage.setItem(THEME_STORAGE_KEY, settings.dark ? 'dark' : 'light');
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) themeIcon.className = settings.dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    }
+
+    function loadSettings() {
+        const settings = getSettings();
+        if (document.getElementById('setting-notify')) document.getElementById('setting-notify').checked = !!settings.notify;
+        if (document.getElementById('setting-email-report')) document.getElementById('setting-email-report').checked = !!settings.emailReport;
+        if (document.getElementById('setting-dark')) document.getElementById('setting-dark').checked = !!settings.dark;
+        if (settings.dark) {
+            document.body.classList.add('dark');
+        }
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) themeIcon.className = settings.dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    }
+
+    const campusLocations = {
+        lab: { title: 'Phòng Lab 302 - Tòa B', subtitle: 'Khoa Công nghệ Thông tin', status: 'Trống', statusClass: 'bg-green-100 text-green-700', mainStat: '15', extraStat: '<i class="fa-solid fa-wifi"></i>', description: 'Trang bị: 40 Máy tính cấu hình cao (Core i7, 16GB RAM), Máy chiếu, Bảng tương tác.', image: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&q=80&w=400&h=200' },
+        towerA: { title: 'Tòa A - Kinh tế', subtitle: 'Phòng học & hội thảo', status: 'Đang sử dụng', statusClass: 'bg-orange-100 text-orange-700', mainStat: '8', extraStat: '<i class="fa-solid fa-chalkboard-user"></i>', description: 'Phòng họp chuyên đề, hệ thống âm thanh hiện đại và máy chiếu 4K.', image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&q=80&w=400&h=200' },
+        library: { title: 'Thư viện TT', subtitle: 'Không gian học tập', status: 'Mở cửa', statusClass: 'bg-blue-100 text-blue-700', mainStat: '24', extraStat: '<i class="fa-solid fa-book"></i>', description: 'Phòng đọc riêng tư, máy in và khu vực tự học 24/7.', image: 'https://images.unsplash.com/photo-1521587760476-6c12a4b2e2b6?auto=format&fit=crop&q=80&w=400&h=200' }
+    };
+
+    function selectLocation(key) {
+        const data = campusLocations[key];
+        if (!data) return;
+        document.getElementById('map-title').textContent = data.title;
+        document.getElementById('map-subtitle').textContent = data.subtitle;
+        document.getElementById('map-status').textContent = data.status;
+        document.getElementById('map-status').className = `text-xs font-bold px-2 py-1 rounded uppercase ${data.statusClass}`;
+        document.getElementById('map-image').src = data.image;
+        document.getElementById('map-main-stat').textContent = data.mainStat;
+        document.getElementById('map-extra-stat').innerHTML = data.extraStat;
+        document.getElementById('map-description').textContent = data.description;
+        showLocationInfo();
+    }
+
+    function filterLocations() {
+        const query = document.getElementById('map-search')?.value.toLowerCase() || '';
+        document.querySelectorAll('.map-filter-item').forEach(item => {
+            const text = item.textContent.toLowerCase();
+            item.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    // --- Auth Logic ---
+    const AUTH_STORAGE_KEY = 'unimind-users';
+    const CURRENT_USER_KEY = 'unimind-current-user';
+
+    const authModal = document.getElementById('auth-modal');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const authError = document.getElementById('auth-error');
+    const authTitle = document.getElementById('auth-title');
+    const authSubtitle = document.getElementById('auth-subtitle');
+    const headerAuthButton = document.getElementById('header-auth-button');
+    const sidebarUserName = document.getElementById('sidebar-user-name');
+    const sidebarUserRole = document.getElementById('sidebar-user-role');
+    const logoutBtn = document.getElementById('logout-btn');
+    const loginTab = document.getElementById('auth-tab-login');
+    const registerTab = document.getElementById('auth-tab-register');
+
+    function getUsers() {
+        try {
+            return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY)) || [];
+        } catch {
+            return [];
+        }
+    }
+
+    function saveUsers(users) {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(users));
+    }
+
+    function getCurrentUser() {
+        try {
+            return JSON.parse(localStorage.getItem(CURRENT_USER_KEY));
+        } catch {
+            return null;
+        }
+    }
+
+    function saveCurrentUser(user) {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    }
+
+    function showAuthError(message) {
+        if (!authError) return;
+        authError.textContent = message;
+        authError.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+        if (authError) {
+            authError.textContent = '';
+            authError.classList.add('hidden');
+        }
+    }
+
+    function switchAuthMode(mode) {
+        clearAuthError();
+        if (mode === 'register') {
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+            loginTab.classList.remove('active');
+            registerTab.classList.add('active');
+            if (authTitle) authTitle.textContent = 'Đăng ký';
+            if (authSubtitle) authSubtitle.textContent = 'Tạo tài khoản mới để bắt đầu';
+        } else {
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            registerTab.classList.remove('active');
+            loginTab.classList.add('active');
+            if (authTitle) authTitle.textContent = 'Đăng nhập';
+            if (authSubtitle) authSubtitle.textContent = 'Chào mừng bạn quay lại UniMind';
+        }
+    }
+
+    function openAuthModal() {
+        if (authModal) {
+            authModal.classList.remove('hidden');
+            switchAuthMode('login');
+        }
+    }
+
+    function closeAuthModal() {
+        if (authModal) {
+            authModal.classList.add('hidden');
+        }
+    }
+
+    function updateAuthUI() {
+        const user = getCurrentUser();
+        if (headerAuthButton) {
+            headerAuthButton.innerHTML = user
+                ? '<i class="fa-solid fa-user"></i><span>Xin chào, ' + user.name + '</span>'
+                : '<i class="fa-solid fa-right-to-bracket"></i><span>Đăng nhập</span>';
+        }
+        if (sidebarUserName) {
+            sidebarUserName.textContent = user ? user.name : 'Khách';
+        }
+        if (sidebarUserRole) {
+            sidebarUserRole.textContent = user ? user.email : 'Chưa đăng nhập';
+        }
+        const settingsName = document.getElementById('settings-name');
+        const settingsEmail = document.getElementById('settings-email');
+        if (settingsName) {
+            settingsName.textContent = user ? user.name : 'Khách';
+        }
+        if (settingsEmail) {
+            settingsEmail.textContent = user ? user.email : 'Chưa đăng nhập';
+        }
+        if (logoutBtn) {
+            logoutBtn.classList.toggle('hidden', !user);
+        }
+        if (authModal) {
+            authModal.classList.toggle('hidden', !!user);
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem(CURRENT_USER_KEY);
+        updateAuthUI();
+    }
+
+    function handleHeaderUserClick() {
+        const user = getCurrentUser();
+        if (user) {
+            switchTab('settings');
+        } else {
+            openAuthModal();
+        }
+    }
+
+    if (loginTab) loginTab.addEventListener('click', () => switchAuthMode('login'));
+    if (registerTab) registerTab.addEventListener('click', () => switchAuthMode('register'));
+
+    if (loginForm) {
+        loginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const users = getUsers();
+            const foundUser = users.find(user => user.email.toLowerCase() === email.toLowerCase() && user.password === password);
+
+            if (!foundUser) {
+                showAuthError('Email hoặc mật khẩu không đúng.');
+                return;
+            }
+
+            saveCurrentUser({ id: foundUser.id, name: foundUser.name, email: foundUser.email });
+            updateAuthUI();
+            closeAuthModal();
+        });
+    }
+
+    if (registerForm) {
+        registerForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value.trim();
+            const email = document.getElementById('register-email').value.trim();
+            const password = document.getElementById('register-password').value;
+            const users = getUsers();
+
+            if (password.length < 6) {
+                showAuthError('Mật khẩu phải có ít nhất 6 ký tự.');
+                return;
+            }
+
+            if (users.some(user => user.email.toLowerCase() === email.toLowerCase())) {
+                showAuthError('Email này đã được sử dụng.');
+                return;
+            }
+
+            const newUser = { id: Date.now(), name, email, password };
+            users.push(newUser);
+            saveUsers(users);
+            saveCurrentUser({ id: newUser.id, name: newUser.name, email: newUser.email });
+            updateAuthUI();
+            closeAuthModal();
+        });
+    }
+
+    updateAuthUI();
+    renderTasks();
+    renderSchedule();
+    renderNotifications();
+    loadSettings();
+    applyTheme();
+
+    document.addEventListener('click', handleNotificationOutsideClick);
+
+    document.getElementById('task-search')?.addEventListener('input', renderTasks);
+    document.getElementById('task-filter')?.addEventListener('change', renderTasks);
+    document.getElementById('setting-dark')?.addEventListener('change', saveSettings);
+    document.getElementById('setting-notify')?.addEventListener('change', saveSettings);
+    document.getElementById('setting-email-report')?.addEventListener('change', saveSettings);
+
+    // --- Logic Chuyển Tab (Web & Mobile) ---
+    function switchTab(tabId, btnElement = null, isMobile = false) {
+        // 1. Ẩn tất cả View
+        document.querySelectorAll('.view-section').forEach(view => {
+            view.classList.remove('active');
+            view.classList.remove('flex-active');
+            if(!view.classList.contains('hidden')) {
+                view.classList.add('hidden');
+            }
+        });
+
+        // 2. Hiển thị View được chọn
+        const targetView = document.getElementById(`view-${tabId}`);
+        targetView.classList.remove('hidden');
+        if (tabId === 'map') {
+            targetView.classList.add('flex-active'); // Đảm bảo flexbox cho map (sidebar + map)
+        } else {
+            targetView.classList.add('active');
+        }
+
+        // 3. Cập nhật UI nút điều hướng
+        if (isMobile) {
+            // Mobile Bottom Nav Update
+            document.querySelectorAll('.nav-item-mobile').forEach(el => el.classList.remove('active'));
+            if(btnElement && !btnElement.classList.contains('ring-4')) {
+                btnElement.classList.add('active');
+            }
+        } else {
+            // Desktop Sidebar Update
+            if (btnElement) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active', 'bg-gray-50'));
+                btnElement.classList.add('active');
+            } else {
+                // If triggered by a button inside a view (like "Bắt đầu ôn tập ngay")
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                // Find matching sidebar button and set active
+                const tabsMap = {'dashboard': 0, 'courses': 1, 'ai': 2, 'map': 3};
+                const idx = tabsMap[tabId];
+                if(idx !== undefined) {
+                    document.querySelectorAll('.nav-item')[idx].classList.add('active');
+                }
+            }
+        }
+
+        // Cập nhật chéo (Mobile click -> Cập nhật Desktop Nav & Ngược lại)
+        if(!isMobile) {
+            document.querySelectorAll('.nav-item-mobile').forEach(el => el.classList.remove('active'));
+            const tabsMap = {'dashboard': 0, 'courses': 1, 'map': 2};
+            if(tabsMap[tabId] !== undefined) {
+                document.querySelectorAll('.nav-item-mobile')[tabsMap[tabId]].classList.add('active');
+            }
+        }
+    }
+
+    // --- Tương tác Map ---
+    function showLocationInfo() {
+        // Mobile
+        const mobileInfo = document.getElementById('mobile-location-info');
+        mobileInfo.style.transform = 'translateY(0)';
+        // Desktop
+        const desktopInfo = document.getElementById('desktop-location-info');
+        desktopInfo.classList.remove('hidden');
+        desktopInfo.classList.add('flex');
+    }
+
+    function hideLocationInfo() {
+        // Mobile
+        document.getElementById('mobile-location-info').style.transform = 'translateY(150%)';
+    }
+
+    function hideDesktopLocationInfo() {
+        // Desktop
+        const desktopInfo = document.getElementById('desktop-location-info');
+        desktopInfo.classList.add('hidden');
+        desktopInfo.classList.remove('flex');
+    }
+
+    // --- Logic Chat AI ---
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatHistory = document.getElementById('chat-history');
+    const suggestionChips = document.getElementById('suggestion-chips');
+
+    if (chatMessages.length) {
+        renderChatHistory();
+    }
+
+    // Auto-resize textarea
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    // Enter to submit (Desktop)
+    chatInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+    });
+
+    function sendSuggestedMessage(text) {
+        chatInput.value = text;
+        if(suggestionChips) suggestionChips.style.display = 'none';
+        chatForm.dispatchEvent(new Event('submit'));
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        appendMessage(message, 'user', true);
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+
+        if(suggestionChips) suggestionChips.style.display = 'none';
+
+        const typingId = showTypingIndicator();
+        scrollToBottom();
+
+        // Simulate AI logic
+        setTimeout(() => {
+            removeMessage(typingId);
+            let response = "";
+            const lowerMsg = message.toLowerCase();
+
+            if (lowerMsg.includes('swot')) {
+                response = "<strong>SWOT</strong> là viết tắt của: <br>• <strong>S</strong>trengths (Điểm mạnh)<br>• <strong>W</strong>eaknesses (Điểm yếu)<br>• <strong>O</strong>pportunities (Cơ hội)<br>• <strong>T</strong>hreats (Thách thức).<br><br>Ví dụ với UniMind: <i>Điểm mạnh</i> là công nghệ AI cá nhân hóa, <i>Thách thức</i> là chi phí server lớn khi quy mô tăng cao.";
+            } else if (lowerMsg.includes('trắc nghiệm') || lowerMsg.includes('câu hỏi')) {
+                response = "Đã rõ! Mình tạo 1 câu hỏi từ Chương 5 nhé:<br><br><strong>Câu hỏi:</strong> Trong tháp nhu cầu Maslow, nhu cầu nào nằm ở đỉnh tháp?<br>A. An toàn<br>B. Xã hội<br>C. Tự thể hiện bản thân<br>D. Sinh lý<br><br><i>Gợi ý: Hãy nghĩ về việc con người muốn đạt được tiềm năng tối đa của mình.</i>";
+            } else if (lowerMsg.includes('tree') || lowerMsg.includes('cấu trúc')) {
+                response = "<strong>Cấu trúc dữ liệu Cây (Tree)</strong> là một cấu trúc phân cấp. Nó gồm các Node (nút), trong đó có 1 Root (nút gốc) và các nút con (Child nodes).<br><br>Ứng dụng phổ biến nhất là <strong>Binary Search Tree (Cây tìm kiếm nhị phân)</strong> giúp tìm kiếm dữ liệu cực nhanh với độ phức tạp thời gian trung bình là <code>O(log n)</code>.";
+            } else {
+                response = "Đó là một câu hỏi rất hay. Dựa trên dữ liệu học phần của bạn, mình đang phân tích... Bạn có muốn mình tạo một bản đồ tư duy ngắn gọn cho chủ đề này không?";
+            }
+
+            appendMessage(response, 'ai', true);
+            scrollToBottom();
+        }, 1200); 
+    });
+
+    function appendMessage(content, sender, save = true) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = sender === 'user' 
+            ? 'flex gap-3 max-w-[90%] md:max-w-[75%] self-end ml-auto justify-end mb-4' 
+            : 'flex gap-3 max-w-[90%] md:max-w-[75%] mb-4';
+
+        let innerHTML = '';
+
+        if (sender === 'user') {
+            innerHTML = `
+                <div class="bg-primary p-3 md:p-4 rounded-2xl rounded-tr-none text-sm text-white shadow-sm leading-relaxed">
+                    ${content}
+                </div>
+            `;
+        } else {
+            innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-600 flex-shrink-0 flex items-center justify-center text-white text-xs shadow-sm mt-1">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bg-white border border-gray-100 p-3 md:p-4 rounded-2xl rounded-tl-none text-sm text-secondary shadow-sm leading-relaxed">
+                    ${content}
+                </div>
+            `;
+        }
+
+        msgDiv.innerHTML = innerHTML;
+        if (chatHistory) {
+            chatHistory.appendChild(msgDiv);
+        }
+
+        if (save) {
+            chatMessages.push({ content, sender });
+            saveChatHistory();
+        }
+    }
+
+    function showTypingIndicator() {
+        const id = 'typing-' + Date.now();
+        const msgDiv = document.createElement('div');
+        msgDiv.id = id;
+        msgDiv.className = 'flex gap-3 max-w-[90%] md:max-w-[75%] mb-4';
+        msgDiv.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-600 flex-shrink-0 flex items-center justify-center text-white text-xs mt-1 shadow-sm">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="bg-white border border-gray-100 p-4 rounded-2xl rounded-tl-none typing-indicator flex items-center shadow-sm h-[46px]">
+                <span></span><span></span><span></span>
+            </div>
+        `;
+        chatHistory.appendChild(msgDiv);
+        return id;
+    }
+
+    function removeMessage(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+</script>
+</body>
+</html>
